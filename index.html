@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JCL OBRA - Inteligência Artificial para Obras</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0A0E17;--card:#111827;--accent:#F59E0B;--accent-dim:#92610a;--text:#E5E7EB;--text-muted:#9CA3AF;--border:#1F2937;--critical:#EF4444;--warning:#F59E0B;--ok:#10B981;--info:#3B82F6}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--accent)}
+
+/* Header */
+header{background:var(--card);border-bottom:1px solid var(--border);padding:1rem;text-align:center}
+header h1{font-size:1.4rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:.5rem}
+header h1 span.icon{font-size:1.6rem}
+header h1 .brand{color:var(--accent)}
+header p{color:var(--text-muted);font-size:.85rem;margin-top:.25rem}
+
+/* Main */
+main{flex:1;max-width:900px;width:100%;margin:0 auto;padding:1.5rem 1rem}
+
+/* Upload area */
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:rgba(245,158,11,.05)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-zone .icon{font-size:2.5rem;margin-bottom:.5rem}
+.upload-zone p{color:var(--text-muted);font-size:.95rem}
+.upload-zone p strong{color:var(--text)}
+
+/* Preview */
+.preview-area{display:none;margin-top:1.25rem;text-align:center}
+.preview-area img{max-width:100%;max-height:350px;border-radius:10px;border:1px solid var(--border)}
+
+/* Buttons */
+.btn-row{display:flex;gap:.75rem;margin-top:1.25rem;flex-wrap:wrap;justify-content:center}
+.btn{padding:.75rem 1.5rem;border-radius:8px;border:none;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#d97706}
+.btn-primary:disabled{background:var(--accent-dim);cursor:not-allowed;opacity:.6}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:transparent;color:var(--critical);border:1px solid var(--critical)}
+.btn-danger:hover{background:rgba(239,68,68,.1)}
+
+/* Loading */
+.loading{display:none;text-align:center;margin:2rem 0}
+.spinner{width:48px;height:48px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Error */
+.error-msg{display:none;background:rgba(239,68,68,.1);border:1px solid var(--critical);border-radius:8px;padding:1rem;margin-top:1rem;color:var(--critical);text-align:center}
+
+/* Results */
+.results{display:none;margin-top:2rem}
+.results h2{font-size:1.2rem;margin-bottom:1rem;color:var(--accent)}
+
+/* KPI row */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin-bottom:1.5rem}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center}
+.kpi-card .label{font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi-card .value{font-size:1.6rem;font-weight:700;margin:.25rem 0}
+.kpi-card .sub{font-size:.8rem;color:var(--text-muted)}
+
+/* Circle charts */
+.charts-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.25rem;text-align:center}
+.chart-card .chart-title{font-size:.8rem;color:var(--text-muted);margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.5px}
+.circle-wrap{position:relative;width:100px;height:100px;margin:0 auto}
+.circle-wrap svg{transform:rotate(-90deg)}
+.circle-bg{fill:none;stroke:var(--border);stroke-width:8}
+.circle-fg{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.circle-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700}
+
+/* Resumo */
+.resumo-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.25rem;margin-bottom:1.5rem}
+.resumo-card h3{font-size:.95rem;color:var(--accent);margin-bottom:.5rem}
+.resumo-card p{font-size:.9rem;line-height:1.5;color:var(--text-muted)}
+.etapa-badge{display:inline-block;background:rgba(245,158,11,.15);color:var(--accent);padding:.25rem .75rem;border-radius:20px;font-size:.8rem;font-weight:600;margin-top:.5rem}
+
+/* Achados */
+.achados-grid{display:grid;gap:.75rem;margin-bottom:1.5rem}
+.achado-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;border-left:4px solid var(--info)}
+.achado-card.critical{border-left-color:var(--critical)}
+.achado-card.warning{border-left-color:var(--warning)}
+.achado-card.ok{border-left-color:var(--ok)}
+.achado-card.info{border-left-color:var(--info)}
+.achado-header{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem;flex-wrap:wrap}
+.badge{padding:.2rem .6rem;border-radius:12px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.badge.critical{background:rgba(239,68,68,.15);color:var(--critical)}
+.badge.warning{background:rgba(245,158,11,.15);color:var(--warning)}
+.badge.ok{background:rgba(16,185,129,.15);color:var(--ok)}
+.badge.info{background:rgba(59,130,246,.15);color:var(--info)}
+.achado-card h4{font-size:.9rem;flex:1}
+.achado-card .desc{font-size:.85rem;color:var(--text-muted);line-height:1.4;margin-bottom:.5rem}
+.achado-meta{display:flex;gap:.75rem;flex-wrap:wrap;font-size:.8rem}
+.achado-meta span{display:flex;align-items:center;gap:.25rem}
+.achado-meta .norma{color:var(--info)}
+.achado-meta .reco{color:var(--ok)}
+
+/* Estimativas */
+.est-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.25rem;margin-bottom:1.5rem}
+.est-card h3{font-size:.95rem;color:var(--accent);margin-bottom:.75rem}
+.est-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.est-item .elabel{font-size:.75rem;color:var(--text-muted);text-transform:uppercase}
+.est-item .evalue{font-size:1rem;font-weight:600;margin-top:.15rem}
+
+/* Footer */
+footer{text-align:center;padding:1.5rem 1rem;color:var(--text-muted);font-size:.8rem;border-top:1px solid var(--border)}
+
+@media(max-width:600px){
+  .charts-row{grid-template-columns:1fr;max-width:250px;margin-left:auto;margin-right:auto}
+  .est-grid{grid-template-columns:1fr}
+  .kpi-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="icon">⚡</span> <span class="brand">JCL OBRA</span></h1>
+  <p>Inteligência Artificial para Obras</p>
+</header>
+
+<main>
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept="image/*" capture="environment">
+    <div class="icon">📷</div>
+    <p><strong>Toque para tirar foto ou escolher da galeria</strong></p>
+    <p>Arraste uma imagem aqui ou clique para selecionar</p>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview-area" id="previewArea">
+    <img id="previewImg" alt="Preview da obra">
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btnAnalyze" disabled>🔍 Analisar Obra</button>
+    <button class="btn btn-secondary" id="btnDemo">📊 Ver Demonstração</button>
+    <button class="btn btn-danger" id="btnReset" style="display:none">🔄 Nova Análise</button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Analisando obra com IA...</p>
+    <p style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem">Isso pode levar alguns segundos</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <!-- KPIs -->
+    <div class="kpi-row" id="kpiRow"></div>
+
+    <!-- Charts -->
+    <div class="charts-row" id="chartsRow"></div>
+
+    <!-- Resumo -->
+    <div class="resumo-card" id="resumoCard"></div>
+
+    <!-- Achados -->
+    <h2>🔎 Achados da Inspeção</h2>
+    <div class="achados-grid" id="achadosGrid"></div>
+
+    <!-- Estimativas -->
+    <div class="est-card" id="estCard"></div>
+  </div>
+</main>
+
+<footer>
+  Powered by <strong>JCL OBRA</strong> · Claude + Gemini + Perplexity
+</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const uploadZone = $('#uploadZone');
+const fileInput = $('#fileInput');
+const previewArea = $('#previewArea');
+const previewImg = $('#previewImg');
+const btnAnalyze = $('#btnAnalyze');
+const btnDemo = $('#btnDemo');
+const btnReset = $('#btnReset');
+const loading = $('#loading');
+const errorMsg = $('#errorMsg');
+const results = $('#results');
+
+let currentBase64 = null;
+let currentMediaType = null;
+
+// Drag and drop
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) {
+    showError('Por favor, selecione uma imagem.');
+    return;
+  }
+  currentMediaType = file.type;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    currentBase64 = dataUrl.split(',')[1];
+    previewImg.src = dataUrl;
+    previewArea.style.display = 'block';
+    btnAnalyze.disabled = false;
+    hideError();
+    hideResults();
+  };
+  reader.readAsDataURL(file);
+}
+
+btnAnalyze.addEventListener('click', async () => {
+  if (!currentBase64) return;
+  hideError();
+  hideResults();
+  loading.style.display = 'block';
+  btnAnalyze.disabled = true;
+  btnDemo.style.display = 'none';
+
+  try {
+    const resp = await fetch('/.netlify/functions/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: currentBase64, media_type: currentMediaType }),
+    });
+    const data = await resp.json();
+
+    if (data.erro) {
+      showError(data.erro);
+    } else {
+      renderResults(data);
+    }
+  } catch (err) {
+    showError('Erro ao conectar com o servidor. Verifique sua conexão.');
+    console.error(err);
+  } finally {
+    loading.style.display = 'none';
+    btnAnalyze.disabled = false;
+    btnReset.style.display = 'inline-flex';
+  }
+});
+
+btnDemo.addEventListener('click', () => {
+  hideError();
+  renderResults(getDemoData());
+  btnReset.style.display = 'inline-flex';
+  btnDemo.style.display = 'none';
+});
+
+btnReset.addEventListener('click', () => {
+  currentBase64 = null;
+  currentMediaType = null;
+  fileInput.value = '';
+  previewArea.style.display = 'none';
+  btnAnalyze.disabled = true;
+  btnReset.style.display = 'none';
+  btnDemo.style.display = 'inline-flex';
+  hideResults();
+  hideError();
+  loading.style.display = 'none';
+});
+
+function showError(msg) { errorMsg.textContent = msg; errorMsg.style.display = 'block'; }
+function hideError() { errorMsg.style.display = 'none'; }
+function hideResults() { results.style.display = 'none'; }
+
+function renderResults(data) {
+  results.style.display = 'block';
+
+  // KPIs
+  const kpis = [
+    { label: 'Risco de Atraso', value: `${data.estimativas.dias_atraso_risco}d`, sub: 'dias estimados', color: data.estimativas.dias_atraso_risco > 10 ? 'var(--critical)' : data.estimativas.dias_atraso_risco > 5 ? 'var(--warning)' : 'var(--ok)' },
+    { label: 'Economia Possível', value: `${data.estimativas.economia_possivel_pct}%`, sub: 'otimização', color: 'var(--ok)' },
+    { label: 'Etapa Atual', value: data.etapa_atual, sub: 'fase da obra', color: 'var(--accent)', fontSize: '1rem' },
+    { label: 'Achados', value: data.achados.length, sub: `${data.achados.filter(a => a.severidade === 'critical').length} críticos`, color: data.achados.some(a => a.severidade === 'critical') ? 'var(--critical)' : 'var(--ok)' },
+  ];
+  $('#kpiRow').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="label">${k.label}</div>
+      <div class="value" style="color:${k.color};${k.fontSize ? 'font-size:' + k.fontSize : ''}">${k.value}</div>
+      <div class="sub">${k.sub}</div>
+    </div>
+  `).join('');
+
+  // Charts
+  const charts = [
+    { title: 'Progresso', value: data.progresso_pct, color: 'var(--accent)' },
+    { title: 'Segurança', value: data.score_seguranca, color: data.score_seguranca >= 70 ? 'var(--ok)' : data.score_seguranca >= 40 ? 'var(--warning)' : 'var(--critical)' },
+    { title: 'Qualidade', value: data.score_qualidade, color: data.score_qualidade >= 70 ? 'var(--ok)' : data.score_qualidade >= 40 ? 'var(--warning)' : 'var(--critical)' },
+  ];
+  const r = 46, c = 2 * Math.PI * r;
+  $('#chartsRow').innerHTML = charts.map(ch => {
+    const offset = c - (ch.value / 100) * c;
+    return `
+    <div class="chart-card">
+      <div class="chart-title">${ch.title}</div>
+      <div class="circle-wrap">
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <circle class="circle-bg" cx="50" cy="50" r="${r}"/>
+          <circle class="circle-fg" cx="50" cy="50" r="${r}" stroke="${ch.color}" stroke-dasharray="${c}" stroke-dashoffset="${offset}"/>
+        </svg>
+        <div class="circle-text" style="color:${ch.color}">${ch.value}%</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Resumo
+  $('#resumoCard').innerHTML = `
+    <h3>📋 Resumo da Análise</h3>
+    <p>${data.resumo}</p>
+    <span class="etapa-badge">📍 ${data.etapa_atual}</span>
+  `;
+
+  // Achados
+  const severityOrder = { critical: 0, warning: 1, ok: 2, info: 3 };
+  const sorted = [...data.achados].sort((a, b) => (severityOrder[a.severidade] ?? 4) - (severityOrder[b.severidade] ?? 4));
+  const severityLabel = { critical: '🔴 Crítico', warning: '🟡 Atenção', ok: '🟢 OK', info: '🔵 Info' };
+
+  $('#achadosGrid').innerHTML = sorted.map(a => `
+    <div class="achado-card ${a.severidade}">
+      <div class="achado-header">
+        <span class="badge ${a.severidade}">${severityLabel[a.severidade] || a.severidade}</span>
+        <h4>${a.titulo}</h4>
+      </div>
+      <p class="desc">${a.descricao}</p>
+      <div class="achado-meta">
+        <span class="norma">📐 ${a.norma}</span>
+        <span class="reco">✅ ${a.recomendacao}</span>
+      </div>
+    </div>
+  `).join('');
+
+  // Estimativas
+  const est = data.estimativas;
+  $('#estCard').innerHTML = `
+    <h3>📈 Estimativas e Projeções</h3>
+    <div class="est-grid">
+      <div class="est-item"><div class="elabel">Risco de Atraso</div><div class="evalue">${est.dias_atraso_risco} dias</div></div>
+      <div class="est-item"><div class="elabel">Economia Possível</div><div class="evalue">${est.economia_possivel_pct}%</div></div>
+      <div class="est-item"><div class="elabel">Próxima Etapa</div><div class="evalue">${est.proxima_etapa}</div></div>
+      <div class="est-item"><div class="elabel">Alerta Clima</div><div class="evalue">${est.alerta_clima || 'Nenhum alerta'}</div></div>
+    </div>
+  `;
+
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function getDemoData() {
+  return {
+    resumo: "Obra residencial multifamiliar em fase de estrutura, com aproximadamente 45% de conclusão. Estrutura de concreto armado com 4 pavimentos visíveis. Observam-se pontos de atenção em segurança do trabalho e qualidade de execução das formas.",
+    progresso_pct: 45,
+    score_seguranca: 62,
+    score_qualidade: 74,
+    etapa_atual: "Estrutura",
+    achados: [
+      {
+        categoria: "seguranca",
+        severidade: "critical",
+        titulo: "Ausência de guarda-corpo na periferia da laje",
+        descricao: "Trabalhadores expostos a risco de queda em altura superior a 2 metros na periferia da laje do 4º pavimento, sem proteção coletiva instalada.",
+        norma: "NR-18.13.4",
+        recomendacao: "Instalar imediatamente sistema de guarda-corpo e rodapé em toda a periferia da laje."
+      },
+      {
+        categoria: "qualidade",
+        severidade: "warning",
+        titulo: "Desalinhamento de formas dos pilares",
+        descricao: "Formas dos pilares P12 e P15 apresentam desalinhamento visível, podendo comprometer o prumo da estrutura e gerar retrabalho.",
+        norma: "NBR 14931:2004",
+        recomendacao: "Verificar prumo com nível a laser antes da concretagem e realinhar formas se necessário."
+      },
+      {
+        categoria: "material",
+        severidade: "ok",
+        titulo: "Armazenamento adequado do aço",
+        descricao: "Barras de aço armazenadas sobre cavaletes, separadas por bitola e protegidas contra intempéries, conforme boas práticas.",
+        norma: "NBR 7480:2007",
+        recomendacao: "Manter o padrão atual de armazenamento."
+      },
+      {
+        categoria: "seguranca",
+        severidade: "warning",
+        titulo: "EPI incompleto em trabalhadores",
+        descricao: "Dois operários observados sem cinto de segurança tipo paraquedista durante trabalho em altura no 3º pavimento.",
+        norma: "NR-18.23.3",
+        recomendacao: "Realizar DDS sobre uso obrigatório de EPI e fiscalizar continuamente."
+      },
+      {
+        categoria: "prazo",
+        severidade: "info",
+        titulo: "Cronograma dentro do previsto para a etapa",
+        descricao: "A execução da estrutura está compatível com o cronograma típico para obras deste porte, considerando o número de pavimentos concluídos.",
+        norma: "NBR 12721:2006",
+        recomendacao: "Manter ritmo de produção e monitorar desvios semanalmente."
+      }
+    ],
+    estimativas: {
+      dias_atraso_risco: 8,
+      economia_possivel_pct: 12,
+      proxima_etapa: "Concretagem da laje do 5º pavimento e início da alvenaria dos pavimentos inferiores",
+      alerta_clima: "Previsão de chuvas intensas nos próximos 3 dias — proteger formas e adiar concretagem se necessário"
+    }
+  };
+}
+</script>
+</body>
+</html>
